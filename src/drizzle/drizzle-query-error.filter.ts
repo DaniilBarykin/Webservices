@@ -33,6 +33,8 @@ export class DrizzleQueryErrorFilter implements ExceptionFilter {
           throw new NotFoundException('No brand with this id exists');
         } else if (message.includes('category_id')) {
           throw new NotFoundException('No category with this id exists');
+        } else if (message.includes('product_id')) {
+          throw new NotFoundException('No product with this id exists');
         }
         break;
       case 'ER_ROW_IS_REFERENCED_2':
