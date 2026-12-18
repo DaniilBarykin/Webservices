@@ -18,6 +18,12 @@ export default (): ServerConfig => ({
       : ['log', 'error', 'warn'],
     disabled: process.env.LOG_DISABLED === 'true',
   },
+  uploads: {
+    dir: process.env.UPLOADS_DIR || 'uploads',
+    maxFileSize: parseInt(
+      process.env.UPLOADS_MAX_FILE_SIZE || String(5 * 1024 * 1024),
+    ),
+  },
   auth: {
     maxDelay: parseInt(process.env.AUTH_MAX_DELAY || '5000'),
     hashLength: parseInt(process.env.AUTH_HASH_LENGTH || '32'),
@@ -39,7 +45,13 @@ export interface ServerConfig {
   cors: CorsConfig;
   database: DatabaseConfig;
   log: LogConfig;
+  uploads: UploadsConfig;
   auth: AuthConfig;
+}
+
+export interface UploadsConfig {
+  dir: string;
+  maxFileSize: number;
 }
 
 export interface CorsConfig {
