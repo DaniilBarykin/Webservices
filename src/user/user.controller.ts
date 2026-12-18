@@ -8,8 +8,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
+import { OrderService } from '../order/order.service';
+import { OrderListResponseDto, OrderQueryDto } from '../order/order.dto';
 import {
   UpdateUserRequestDto,
   UserListResponseDto,
@@ -42,6 +45,7 @@ import { Public } from '../auth/decorators/public.decorator';
 export class UserController {
   constructor(
     private readonly authService: AuthService,
+    private readonly orderService: OrderService,
     private readonly userService: UserService,
   ) {}
 
@@ -140,5 +144,28 @@ export class UserController {
     @CurrentUser() user: Session,
   ): Promise<void> {
     return await this.userService.deleteById(id === 'me' ? user.id : id);
+  }
+
+  @ApiOkResponse({
+    description: 'Get the orders of a user',
+    type: OrderListResponseDto,
+  })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    example: 'me',
+  })
+  @ApiNotFoundResponse({
+    description: 'User not found',
+  })
+  @Get('/:id/orders')
+  @UseGuards(CheckUserAccessGuard)
+  async getOrders(
+    @Param('id', ParseUserIdPipe) id: number | 'me',
+    @CurrentUser() user: Session,
+    @Query() query: OrderQueryDto,
+  ): Promise<OrderListResponseDto> {
+    const userId = id === 'me' ? user.id : id;
+    return this.orderService.getAll(user, query, userId);
   }
 }
