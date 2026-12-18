@@ -10,16 +10,22 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -107,5 +113,42 @@ export class ProductController {
   @Roles(Role.ADMIN)
   async deleteProduct(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.productService.delete(id);
+  }
+
+  @ApiOkResponse({
+    description:
+      'Upload a product image (admin only). The image is resized and stored as WebP.',
+    type: ProductDetailResponseDto,
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { image: { type: 'string', format: 'binary' } },
+      required: ['image'],
+    },
+  })
+  @ApiBadRequestResponse({ description: 'No or invalid image file' })
+  @ApiPayloadTooLargeResponse({ description: 'Image is too large' })
+  @ApiNotFoundResponse({ description: 'Product not found' })
+  @ApiForbiddenResponse({ description: 'Only admins can upload images' })
+  @Put(':id/image')
+  @Roles(Role.ADMIN)
+  @UseInterceptors(FileInterceptor('image'))
+  async uploadImage(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<ProductDetailResponseDto> {
+    return this.productService.setImage(id, file);
+  }
+
+  @ApiNoContentResponse({ description: 'Remove the product image (admin)' })
+  @ApiNotFoundResponse({ description: 'Product or image not found' })
+  @ApiForbiddenResponse({ description: 'Only admins can remove images' })
+  @Delete(':id/image')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(Role.ADMIN)
+  async deleteImage(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.productService.removeImage(id);
   }
 }
