@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -21,7 +22,13 @@ import {
   type DatabaseProvider,
   InjectDrizzle,
 } from '../drizzle/drizzle.provider';
-import { brands, categories, products, productSizes } from '../drizzle/schema';
+import {
+  brands,
+  categories,
+  orderItems,
+  products,
+  productSizes,
+} from '../drizzle/schema';
 import {
   CreateProductRequestDto,
   ProductDetailResponseDto,
@@ -186,6 +193,17 @@ export class ProductService {
 
   async delete(id: number): Promise<void> {
     await this.assertExists(id);
+
+    const [{ orderCount }] = await this.db
+      .select({ orderCount: count() })
+      .from(orderItems)
+      .where(eq(orderItems.productId, id));
+
+    if (orderCount > 0) {
+      throw new ConflictException(
+        'This product has been ordered and cannot be deleted',
+      );
+    }
 
     await this.db.delete(products).where(eq(products.id, id));
   }
