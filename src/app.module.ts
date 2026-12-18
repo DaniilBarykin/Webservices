@@ -10,6 +10,9 @@ import { AuthModule } from './auth/auth.module';
 import { SessionModule } from './session/session.module';
 import { AuthGuard } from './auth/guards/auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { BrandModule } from './brand/brand.module';
+import { CategoryModule } from './category/category.module';
+import { ProductModule } from './product/product.module';
 
 @Module({
   imports: [
@@ -21,6 +24,9 @@ import { RolesGuard } from './auth/guards/roles.guard';
     AuthModule,
     SessionModule,
     UserModule,
+    BrandModule,
+    CategoryModule,
+    ProductModule,
   ],
   controllers: [HealthController],
   providers: [
