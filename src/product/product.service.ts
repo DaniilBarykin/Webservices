@@ -29,6 +29,7 @@ import {
   products,
   productSizes,
 } from '../drizzle/schema';
+import { ImageService } from '../image/image.service';
 import {
   CreateProductRequestDto,
   ProductDetailResponseDto,
@@ -43,6 +44,7 @@ export class ProductService {
   constructor(
     @InjectDrizzle()
     private readonly db: DatabaseProvider,
+    private readonly imageService: ImageService,
   ) {}
 
   async getAll({
@@ -192,7 +194,7 @@ export class ProductService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.assertExists(id);
+    const product = await this.assertExists(id);
 
     const [{ orderCount }] = await this.db
       .select({ orderCount: count() })
@@ -206,11 +208,49 @@ export class ProductService {
     }
 
     await this.db.delete(products).where(eq(products.id, id));
+    await this.imageService.deleteImage(product.imageUrl);
+  }
+
+  async setImage(
+    id: number,
+    file: Express.Multer.File | undefined,
+  ): Promise<ProductDetailResponseDto> {
+    if (!file) {
+      throw new BadRequestException('An image file is required');
+    }
+
+    const product = await this.assertExists(id);
+
+    if (!(await this.imageService.isValidImage(file.buffer))) {
+      throw new BadRequestException(
+        'The uploaded file is not a valid JPEG, PNG or WebP image',
+      );
+    }
+
+    const imageUrl = await this.imageService.saveProductImage(id, file.buffer);
+    await this.db.update(products).set({ imageUrl }).where(eq(products.id, id));
+    await this.imageService.deleteImage(product.imageUrl);
+
+    return this.getById(id);
+  }
+
+  async removeImage(id: number): Promise<void> {
+    const product = await this.assertExists(id);
+
+    if (!product.imageUrl) {
+      throw new NotFoundException('This product has no image');
+    }
+
+    await this.db
+      .update(products)
+      .set({ imageUrl: null })
+      .where(eq(products.id, id));
+    await this.imageService.deleteImage(product.imageUrl);
   }
 
   private async assertExists(id: number) {
     const product = await this.db.query.products.findFirst({
-      columns: { id: true },
+      columns: { id: true, imageUrl: true },
       where: eq(products.id, id),
     });
 
