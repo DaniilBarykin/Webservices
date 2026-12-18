@@ -26,6 +26,8 @@ async function hashPassword(password: string): Promise<string> {
 async function resetDatabase() {
   console.log('🗑️ Resetting database...');
 
+  await db.delete(schema.orderItems);
+  await db.delete(schema.orders);
   await db.delete(schema.productSizes);
   await db.delete(schema.products);
   await db.delete(schema.brands);
@@ -205,6 +207,43 @@ async function seedProducts() {
   console.log('✅ Products seeded successfully\n');
 }
 
+async function seedOrders() {
+  console.log('🧾 Seeding orders...');
+
+  await db.insert(schema.orders).values([
+    {
+      id: 1,
+      userId: 2,
+      status: 'delivered',
+      shippingAddress: 'Kerkstraat 12, 9000 Gent',
+      createdAt: new Date(2026, 10, 2, 14, 30),
+    },
+    {
+      id: 2,
+      userId: 2,
+      status: 'pending',
+      shippingAddress: 'Kerkstraat 12, 9000 Gent',
+      createdAt: new Date(2026, 11, 10, 9, 15),
+    },
+    {
+      id: 3,
+      userId: 3,
+      status: 'shipped',
+      shippingAddress: 'Stationsplein 3, 2000 Antwerpen',
+      createdAt: new Date(2026, 11, 12, 18, 45),
+    },
+  ]);
+
+  await db.insert(schema.orderItems).values([
+    { orderId: 1, productId: 1, size: 42, quantity: 1, unitPrice: 139.99 },
+    { orderId: 1, productId: 3, size: 42, quantity: 1, unitPrice: 99.95 },
+    { orderId: 2, productId: 5, size: 43, quantity: 1, unitPrice: 199.0 },
+    { orderId: 3, productId: 4, size: 38, quantity: 2, unitPrice: 189.95 },
+  ]);
+
+  console.log('✅ Orders seeded successfully\n');
+}
+
 async function main() {
   console.log('🌱 Starting database seeding...\n');
 
@@ -213,6 +252,7 @@ async function main() {
   await seedBrands();
   await seedCategories();
   await seedProducts();
+  await seedOrders();
 
   console.log('🎉 Database seeding completed successfully!');
 }
