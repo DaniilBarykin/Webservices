@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    ports:
+      - '3306:3306'
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-webshop}
+      MYSQL_USER: ${MYSQL_USER:-devusr}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-devpwd}
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '--silent']
+      timeout: 5s
+      interval: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: schoenen-webshop-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '${API_PORT:-3000}:3000'
+    volumes:
+      - uploads:/app/uploads
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173"]}
+      CORS_MAX_AGE: 10800
+      DATABASE_URL: mysql://${MYSQL_USER:-devusr}:${MYSQL_PASSWORD:-devpwd}@db:3306/${MYSQL_DATABASE:-webshop}?allowPublicKeyRetrieval=true
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-eensuperveiligsecretvoorindevelopment}
+      AUTH_JWT_AUDIENCE: webshop.hogent.be
+      AUTH_JWT_ISSUER: webshop.hogent.be
+      AUTH_MAX_DELAY: 2000
+      UPLOADS_DIR: /app/uploads
+      UPLOADS_MAX_FILE_SIZE: 5242880
+
+volumes:
+  db_data:
+  uploads:
