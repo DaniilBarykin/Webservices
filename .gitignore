@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# build & test output
+dist/
+coverage/
+*.tsbuildinfo
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+
+# uploads
+uploads/
+uploads-test/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.log
