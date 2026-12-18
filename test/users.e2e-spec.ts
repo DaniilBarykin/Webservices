@@ -6,6 +6,8 @@ import {
   DrizzleAsyncProvider,
 } from '../src/drizzle/drizzle.provider';
 import { createTestApp } from './helpers/create-app';
+import { clearCatalog, seedCatalog } from './seeds/catalog';
+import { clearOrders, seedOrders } from './seeds/orders';
 import { clearUsers, seedUsers } from './seeds/users';
 import { login, loginAdmin } from './helpers/login';
 import { AuthService } from '../src/auth/auth.service';
@@ -26,12 +28,16 @@ describe('Users', () => {
     drizzle = app.get(DrizzleAsyncProvider);
 
     await seedUsers(app, drizzle);
+    await seedCatalog(drizzle);
+    await seedOrders(drizzle);
 
     userAuthToken = await login(app);
     adminAuthToken = await loginAdmin(app);
   });
 
   afterAll(async () => {
+    await clearOrders(drizzle);
+    await clearCatalog(drizzle);
     await clearUsers(drizzle);
 
     await app.close();
@@ -301,5 +307,39 @@ describe('Users', () => {
     });
 
     testAuthHeader(() => request(app.getHttpServer()).delete(`${url}/1`));
+  });
+
+  describe('GET /api/users/:id/orders', () => {
+    it('should 200 and return the orders of the signed in user', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`${url}/me/orders`)
+        .set('Authorization', `Bearer ${userAuthToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.total).toBe(2);
+      expect(response.body.items.map(({ id }: { id: number }) => id)).toEqual([
+        1, 2,
+      ]);
+    });
+
+    it('should 200 and let an admin see the orders of another user', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`${url}/1/orders`)
+        .set('Authorization', `Bearer ${adminAuthToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.total).toBe(2);
+      expect(response.body.items[0].customer.id).toBe(1);
+    });
+
+    it('should 404 when a user requests the orders of another user', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`${url}/2/orders`)
+        .set('Authorization', `Bearer ${userAuthToken}`);
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    testAuthHeader(() => request(app.getHttpServer()).get(`${url}/1/orders`));
   });
 });

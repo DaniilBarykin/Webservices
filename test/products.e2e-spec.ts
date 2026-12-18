@@ -8,6 +8,7 @@ import { createTestApp } from './helpers/create-app';
 import { login, loginAdmin } from './helpers/login';
 import testAuthHeader from './helpers/testAuthHeader';
 import { clearCatalog, seedCatalog } from './seeds/catalog';
+import { clearOrders, seedOrders } from './seeds/orders';
 import { clearUsers, seedUsers } from './seeds/users';
 
 describe('Products', () => {
@@ -38,12 +39,14 @@ describe('Products', () => {
 
     await seedUsers(app, drizzle);
     await seedCatalog(drizzle);
+    await seedOrders(drizzle);
 
     userToken = await login(app);
     adminToken = await loginAdmin(app);
   });
 
   afterAll(async () => {
+    await clearOrders(drizzle);
     await clearCatalog(drizzle);
     await clearUsers(drizzle);
     await app.close();
@@ -338,6 +341,17 @@ describe('Products', () => {
   });
 
   describe('DELETE /api/products/:id', () => {
+    it('should 409 when the product has been ordered', async () => {
+      const response = await request(app.getHttpServer())
+        .delete(`${url}/1`)
+        .auth(adminToken, { type: 'bearer' });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.body.message).toBe(
+        'This product has been ordered and cannot be deleted',
+      );
+    });
+
     it('should 204 and delete a product without orders', async () => {
       const created = await request(app.getHttpServer())
         .post(url)
